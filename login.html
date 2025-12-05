@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Monitoring System</title>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url('{{ url_for("static", filename="unnamed.png") }}') no-repeat center center fixed;
+            background-size: cover;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.45); z-index: 0;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+            overflow: hidden; max-width: 400px; width: 100%;
+            animation: slideUp 0.5s ease; position: relative; z-index: 1;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .login-header {
+            padding: 50px 30px; text-align: center;
+            background: rgba(255, 255, 255, 0.12); backdrop-filter: blur(10px);
+        }
+
+        .login-header h1 { font-size: 28px; margin-bottom: 10px; color: #000; font-weight: 700; }
+        .login-header p { font-size: 14px; opacity: 0.9; color: #000; }
+
+        .login-form { padding: 50px 40px; }
+        .form-group { margin-bottom: 30px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #fff; font-weight: 500; font-size: 14px; }
+        .form-group input {
+            width: 100%; padding: 15px 18px;
+            border: 2px solid rgba(255, 255, 255, 0.4); border-radius: 12px;
+            font-size: 15px; transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.25); color: #fff;
+        }
+        .form-group input:focus {
+            outline: none; border-color: #fff;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .remember-me { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; color: white; }
+        .remember-me input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .remember-me label { font-size: 14px; cursor: pointer; color: #eee; }
+
+        .login-button {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, #000000, #333333);
+            color: white; border: none; border-radius: 12px;
+            font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s ease;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.5);
+        }
+        .login-button:hover { background: linear-gradient(135deg, #1a1a1a, #4d4d4d); transform: translateY(-3px); }
+
+        .login-footer { text-align: center; padding: 20px 30px; background: rgba(255, 255, 255, 0.15); color: white; font-size: 13px; }
+
+        .error-msg { color: #ff3333; font-size: 14px; text-align: center; margin-bottom: 15px; }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>GharAana</h1>
+            <p>Secure Login Portal</p>
+        </div>
+
+        <form class="login-form" method="POST" action="/">
+            {% if error %}
+                <div class="error-msg">{{ error }}</div>
+            {% endif %}
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autofocus placeholder="Enter your username">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Enter your password">
+            </div>
+
+            <div class="remember-me">
+                <input type="checkbox" id="remember" name="remember">
+                <label for="remember">Remember me</label>
+            </div>
+
+            <button type="submit" class="login-button">Login to Dashboard</button>
+        </form>
+
+        <div class="login-footer">
+            Protected System • Authorized Access Only
+        </div>
+    </div>
+</body>
+</html>

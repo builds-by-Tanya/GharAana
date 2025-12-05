@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GharAana Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 text-white">
+<div class="min-h-screen p-6">
+  <div class="max-w-7xl mx-auto">
+    <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 border border-white/20 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <img src="{{ url_for('static', filename='logo.png') }}" 
+          alt="Logo" 
+          class="w-28 h-20 rounded-xl object-cover"/>
+        <div>
+          <h1 class="text-3xl font-bold text-white">GharAana</h1>
+          <p class="text-blue-200">Unified Monitoring System</p>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button id="startBtn" class="bg-green-500 hover:bg-green-600 px-5 py-2 rounded-xl font-bold">Start Monitoring</button>
+        <button id="stopBtn" class="bg-red-500 hover:bg-red-600 px-5 py-2 rounded-xl font-bold">Stop</button>
+        <button id="testingBtn" class="bg-yellow-500 hover:bg-yellow-600 px-5 py-2 rounded-xl font-bold">Testing: OFF</button>
+      </div>
+    </div>
+
+    <div id="alertBanner" class="hidden rounded-2xl p-5 mb-6 border-2 border-red-500 bg-red-500/20 text-center text-xl font-bold">
+      🚨 Emergency services contacted due to detected fall.
+    </div>
+
+    <div id="routineAlertBanner" class="hidden rounded-2xl p-5 mb-6 border-2 border-orange-500 bg-orange-500/20 text-center">
+      <div class="text-xl font-bold mb-2">⚠️ Routine Deviation Detected</div>
+      <div id="routineMessage" class="text-lg"></div>
+      <div id="routineTimestamp" class="text-sm text-orange-300 mt-2"></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+        <h2 class="text-2xl font-bold mb-4">Live Feed</h2>
+        <div class="relative bg-black rounded-xl overflow-hidden aspect-video">
+          <img id="cameraFeed" src="/video_feed" class="w-full h-full object-contain bg-black" />
+          <div class="absolute top-3 left-3 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-2">
+            <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span> LIVE
+          </div>
+          <div id="timeDisplay" class="absolute bottom-3 left-3 right-3 bg-black/70 backdrop-blur-sm text-white px-4 py-2 rounded-lg text-center">
+            <div id="currentTime" class="text-2xl font-mono font-bold"></div>
+            <div id="testingCountdown" class="hidden text-sm text-yellow-300 mt-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-6">
+        <div class="bg-gradient-to-br from-red-500 to-red-600 rounded-2xl p-6 border border-red-400/50 shadow-2xl">
+          <button id="emergencyBtn" class="w-full bg-white text-red-600 font-bold py-6 px-6 rounded-xl flex flex-col items-center gap-3 hover:bg-gray-100">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            <span class="text-xl">Emergency Call</span>
+          </button>
+          <p class="text-white/80 text-sm text-center mt-3">Contacts emergency services instantly</p>
+        </div>
+
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+          <h3 class="text-xl font-bold mb-4">System Info</h3>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <button id="doorLogBtn" class="bg-blue-500/20 hover:bg-blue-600/30 px-4 py-2 rounded-xl border border-blue-400/30">Door Logs</button>
+            <button id="fallLogBtn" class="bg-purple-500/20 hover:bg-purple-600/30 px-4 py-2 rounded-xl border border-purple-400/30">Fall Logs</button>
+          </div>
+          <button id="routineBtn" class="w-full bg-green-500/20 hover:bg-green-600/30 px-4 py-2 rounded-xl border border-green-400/30">Routine Averages</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="logPanel" class="hidden mt-6 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 max-h-80 overflow-y-auto"></div>
+  </div>
+</div>
+
+<script>
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const testingBtn = document.getElementById("testingBtn");
+const alertBanner = document.getElementById("alertBanner");
+const routineAlertBanner = document.getElementById("routineAlertBanner");
+const routineMessage = document.getElementById("routineMessage");
+const routineTimestamp = document.getElementById("routineTimestamp");
+const emergencyBtn = document.getElementById("emergencyBtn");
+const doorBtn = document.getElementById("doorLogBtn");
+const fallBtn = document.getElementById("fallLogBtn");
+const routineBtn = document.getElementById("routineBtn");
+const logPanel = document.getElementById("logPanel");
+const currentTimeEl = document.getElementById("currentTime");
+const testingCountdownEl = document.getElementById("testingCountdown");
+
+let testingMode = false;
+let testingStartTime = null;
+let routinePanelOpen = false;
+let fallTimeout = null;
+let emergencyTimeout = null;
+
+async function startMonitor(){ await fetch("/api/start_monitor",{method:"POST"}); }
+async function stopMonitor(){ 
+  await fetch("/api/stop_monitor",{method:"POST"}); 
+  alertBanner.classList.add("hidden"); 
+  routineAlertBanner.classList.add("hidden");
+}
+
+async function toggleTesting(){
+  const res = await fetch("/api/toggle_testing", {method:"POST"});
+  const data = await res.json();
+  testingMode = data.testing_mode;
+  testingBtn.textContent = testingMode ? "Testing: ON" : "Testing: OFF";
+  testingBtn.className = testingMode 
+    ? "bg-green-500 hover:bg-green-600 px-5 py-2 rounded-xl font-bold"
+    : "bg-yellow-500 hover:bg-yellow-600 px-5 py-2 rounded-xl font-bold";
+  
+  if(testingMode){
+    testingStartTime = Date.now();
+    testingCountdownEl.classList.remove("hidden");
+  } else {
+    testingCountdownEl.classList.add("hidden");
+  }
+}
+
+async function checkAlert(){
+  const res = await fetch("/api/alert"); 
+  const data = await res.json();
+  if(data.fall){ 
+      if(alertBanner.classList.contains("hidden")) alertBanner.classList.remove("hidden");
+      if(fallTimeout) clearTimeout(fallTimeout);
+      fallTimeout = setTimeout(()=>{alertBanner.classList.add("hidden");}, 10000);
+  }
+}
+
+emergencyBtn.onclick = () => {
+  if(alertBanner.classList.contains("hidden")) alertBanner.classList.remove("hidden");
+  if(emergencyTimeout) clearTimeout(emergencyTimeout);
+  emergencyTimeout = setTimeout(()=>{alertBanner.classList.add("hidden");}, 10000);
+}
+
+async function checkRoutineAlert(){
+  const res = await fetch("/api/routine_alert");
+  const data = await res.json();
+  if(data.deviation){
+    if(routineMessage.textContent !== data.message){
+      routineMessage.textContent = data.message;
+      routineTimestamp.textContent = `Detected at: ${data.timestamp}`;
+    }
+    if(routineAlertBanner.classList.contains("hidden")){
+      routineAlertBanner.classList.remove("hidden");
+    }
+  } else {
+    if(!routineAlertBanner.classList.contains("hidden")) routineAlertBanner.classList.add("hidden");
+  }
+}
+
+async function loadRoutineStats(){
+  const res = await fetch("/api/routine_stats");
+  const data = await res.json();
+  
+  let content = `<div class='bg-white/5 rounded-xl border border-white/10 p-4'>`;
+  content += `<div class='flex justify-between items-center mb-4'>`;
+  content += `<h3 class='text-xl font-bold'>Daily Routine Patterns</h3>`;
+  content += `<div class='text-xs text-blue-300'>${data.last_updated !== "Never" ? `Updated: ${data.last_updated}` : "No data yet"}</div>`;
+  content += `</div>`;
+  
+  if(!data.available){
+    content += `<div class='text-center text-white/60 py-6'>`;
+    content += `<p class='text-lg font-semibold mb-2'>Learning Your Routine</p>`;
+    content += `<p class='text-sm'>${data.message || 'Collecting data...'}</p>`;
+    if(testingMode){
+      content += `<p class='text-xs text-yellow-300 mt-2'>Testing Mode: Wait 1 minute for first update</p>`;
+    }
+    content += `</div>`;
+  } else {
+    content += `<div class='grid grid-cols-1 gap-3'>`;
+    data.stats.forEach(s=>{
+      content += `<div class='bg-gradient-to-br from-green-500/20 to-green-600/10 p-3 rounded-lg border border-green-400/30'>`;
+      content += `<div class='flex justify-between items-center'>`;
+      content += `<div class='text-sm text-green-300 font-semibold'>${s.block}</div>`;
+      content += `<div class='text-lg font-mono font-bold text-green-400'>${s.average_time}</div>`;
+      content += `</div>`;
+      content += `<div class='text-xs text-white/50 mt-1'>Average movement time</div>`;
+      content += `</div>`;
+    });
+    content += `</div>`;
+    content += `<div class='text-xs text-white/50 mt-3 text-center'>${data.days_collected} time period${data.days_collected>1?'s':''} tracked</div>`;
+  }
+  content += `</div>`;
+  logPanel.innerHTML = content;
+  logPanel.classList.remove("hidden");
+}
+
+async function loadLogs(type){
+  const res = await fetch(`/api/logs/${type}`); 
+  const data = await res.json();
+  logPanel.innerHTML = data.length===0?`<p class='text-white/60 text-center'>No ${type} logs yet</p>`:
+    data.slice().reverse().map(l=>`<div class='bg-white/5 p-3 rounded-xl border border-white/10 flex justify-between text-sm mb-2'><span>${l.event}</span><span class='text-blue-300'>${l.timestamp}</span></div>`).join('');
+  logPanel.classList.remove("hidden");
+}
+
+function updateTimeDisplay(){
+  const now = new Date();
+  
+  if(testingMode && testingStartTime){
+    const elapsed = (Date.now() - testingStartTime) / 1000;
+    const remaining = Math.max(0, 420 - elapsed);
+    const minutes = Math.floor(remaining/60);
+    const seconds = Math.floor(remaining%60);
+    
+    currentTimeEl.textContent = `${minutes}:${seconds.toString().padStart(2,'0')}`;
+    
+    const simulatedDays = (elapsed/60).toFixed(1);
+    testingCountdownEl.textContent = `Testing: ${simulatedDays} simulated days elapsed`;
+    
+    if(remaining <=0) testingCountdownEl.textContent = "Testing complete: 7+ days simulated ✓";
+  } else {
+    const hours = now.getHours().toString().padStart(2,'0');
+    const minutes = now.getMinutes().toString().padStart(2,'0');
+    const seconds = now.getSeconds().toString().padStart(2,'0');
+    currentTimeEl.textContent = `${hours}:${minutes}:${seconds}`;
+  }
+}
+
+startBtn.onclick=startMonitor;
+stopBtn.onclick=stopMonitor;
+testingBtn.onclick=toggleTesting;
+doorBtn.onclick=()=>loadLogs("door");
+fallBtn.onclick=()=>loadLogs("fall");
+routineBtn.onclick = ()=>{ loadRoutineStats(); routinePanelOpen=true; };
+
+setInterval(checkAlert,3000);
+setInterval(checkRoutineAlert,3000);
+setInterval(updateTimeDisplay,1000);
+setInterval(()=>{ if(routinePanelOpen) loadRoutineStats(); },10000);
+
+updateTimeDisplay();
+
+fetch("/api/testing_status").then(r=>r.json()).then(data=>{
+  testingMode = data.testing_mode;
+  testingBtn.textContent = testingMode ? "Testing: ON" : "Testing: OFF";
+  testingBtn.className = testingMode 
+    ? "bg-green-500 hover:bg-green-600 px-5 py-2 rounded-xl font-bold"
+    : "bg-yellow-500 hover:bg-yellow-600 px-5 py-2 rounded-xl font-bold";
+  if(testingMode){
+    testingStartTime = Date.now();
+    testingCountdownEl.classList.remove("hidden");
+  }
+});
+</script>
+</body>
+</html>
